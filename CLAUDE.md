@@ -31,7 +31,12 @@ vizallas/
 - `measurements(station_id, measured_on, water_cm)` — UNIQUE(station_id, measured_on)
 
 Az állomás fájlneve (`tb442502.htm`) → állomáskód a `tb` prefix és `.htm` levágásával (`442502`).
-Archív URL: `https://www.hydroinfo.hu/Html/archivum/tb{ÉV}/{fájlnév}`.
+
+Két adatforrás, azonos tábla-szerkezet:
+- **Archív (2002–2025):** `https://www.hydroinfo.hu/Html/archivum/tb{ÉV}/{fájlnév}`
+- **Aktuális év (2026–):** `https://www.hydroinfo.hu/Html/hidinfo/AktualisEvesTb/{fájlnév}` (nincs év az URL-ben)
+
+A napi értékeket **cron** frissíti az aktuális évi forrásból (`ingest --mode current`).
 
 ## Gyakori parancsok
 
@@ -53,7 +58,8 @@ docker compose exec db psql -U vizallas -d vizallas
 
 ## Konvenciók
 
-- A parser a `-` cellát hiányzó mérésnek (NULL) tekinti, nem 0-nak.
+- A parser a `-` **és** a `...`/pont cellát hiányzó mérésnek (NULL) tekinti, nem 0-nak.
+- A vízállás lehet **negatív** (pl. -50 cm) — előjeles egészként kell olvasni.
 - Az ingest **idempotens**: újrafuttatható, upsert-tel dolgozik.
 - A Min./Átlag/Max. és éves összesítő sorokat **nem** tároljuk, csak ellenőrzésre használhatók.
 - Kommunikáció és dokumentáció: magyar. Kód, változónevek: angol.

@@ -37,10 +37,17 @@ Nagyságrend: ~35 állomás × 24 év × 365 nap ≈ 300 ezer mérés → Postgr
 ## Adatforrás
 
 - Állomáslista: a `select` mezőből (fájlnév → állomáskód, folyó, név).
-- Archív mérés: `https://www.hydroinfo.hu/Html/archivum/tb{ÉV}/{fájlnév}`
+- **Archív mérés (2002–2025):** `https://www.hydroinfo.hu/Html/archivum/tb{ÉV}/{fájlnév}`
   - Pl. `https://www.hydroinfo.hu/Html/archivum/tb2002/tb442502.htm`
-  - Válasz: `<pre>` blokk, 31 napi sor × 12 havi oszlop, cm. A `-` üres cella.
-  - Min./Átlag/Max. sorok és éves összesítő → ellenőrzésre használható, nem tároljuk.
+- **Aktuális évi mérés (2026–):** `https://www.hydroinfo.hu/Html/hidinfo/AktualisEvesTb/{fájlnév}`
+  - Pl. `https://www.hydroinfo.hu/Html/hidinfo/AktualisEvesTb/tb442502.htm`
+  - Nincs év az URL-ben, mindig az aktuális év adatait adja (napról napra töltődik).
+
+Mindkét forrás **azonos tábla-szerkezetű**: `<pre>` blokk, 31 napi sor × 12 havi oszlop, cm.
+A parsernek kezelnie kell:
+- **Hiányzó cella:** `-` (archív) **és** `...` / pont (aktuális évi, még ki nem töltött nap) → `NULL`.
+- **Negatív értékek:** pl. `-50` cm (alacsony vízállás) → előjeles egész.
+- A Min./Átlag/Max. sorok és éves összesítő → ellenőrzésre használható, **nem tároljuk**.
 
 ## Fejlesztési fázisok
 
@@ -56,10 +63,20 @@ Minden fázis végén **megállunk és státuszt nézünk**.
 - Indexek (station_id + measured_on)
 
 ### Fázis 2 – Adatbetöltő (ingest)
-- Python letöltő + HTML parser
-- Duna + Tisza állomások, 2002–2025 évek
-- Idempotens upsert (újrafuttatható), hibatűrés (hiányzó év/cella)
+- Python letöltő + HTML parser (két üzemmód, közös parser)
+  - `--mode archive --from 2002 --to 2025` – archív évek visszatöltése (egyszeri backfill)
+  - `--mode current` – aktuális évi oldal (`AktualisEvesTb`) az összes állomásra
+- Minden állomás (Duna, Tisza, tavak is)
+- Parser: `-` és `...`/pont → NULL, negatív értékek kezelése
+- Idempotens upsert (újrafuttatható), hibatűrés (hiányzó év/cella/állomás)
 - Ellenőrzés: betöltött Min/Max vs. forrás összesítő
+
+### Fázis 2b – Napi cron
+- Dedikált **scheduler konténer** a docker-compose-ban, ami naponta egyszer
+  futtatja: `ingest --mode current`
+- Így az aktuális évi napi értékek automatikusan frissülnek (a mai/tegnapi
+  frissen publikált napok bekerülnek, a jövőbeli `...` cellák NULL-ban maradnak)
+- Konfigurálható időpont (env), idempotens (biztonságos ismételt futás)
 
 ### Fázis 3 – API
 - FastAPI végpontok:
@@ -75,9 +92,8 @@ Minden fázis végén **megállunk és státuszt nézünk**.
 - Térkép az állomásokkal (opcionális, ha van koordináta)
 
 ### Fázis 5 – Integráció + finomítás
-- Teljes docker-compose (db + api + frontend) egy paranccsal
+- Teljes docker-compose (db + api + frontend + scheduler) egy paranccsal
 - README, üzemeltetési leírás
-- Opcionális: napi automatikus frissítés (aktuális évi adatok)
 
 ## Nyitott kérdések / későbbi bővítés
 - Állomás-koordináták (térképhez) – a forrás nem adja, külön kell hozzárendelni.
