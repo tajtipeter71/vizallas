@@ -100,7 +100,9 @@ Minden fázis végén **megállunk és státuszt nézünk**.
 - README, üzemeltetési leírás
 
 ## Nyitott kérdések / későbbi bővítés
-- Állomás-koordináták (térképhez) – a forrás nem adja, külön kell hozzárendelni.
+- ✅ Állomás-koordináták: OSM Nominatim geokódolással (településközpont),
+  `db/init/03_coordinates_seed.sql`, generátor: `ingest/tools/geocode_stations.py`.
+  Az API visszaadja a `lat`/`lon`-t → Fázis 4 térkép megvalósítható.
 - Balaton/Velencei/Fertő tavak: első körön kívül, de a séma és a betöltés kezeli.
 - **Publikálás (jövő):** a konténer(ek) **Cloudflared**-del kimenő tunnel-en,
   egyelőre egy **aldomain**-en lesznek elérhetők. Külön fázisban tervezzük.

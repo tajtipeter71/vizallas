@@ -9,7 +9,9 @@ CREATE TABLE IF NOT EXISTS stations (
     name        TEXT    NOT NULL,               -- 'Nagybajcs'
     country     TEXT    NOT NULL DEFAULT 'HU',  -- HU / AT / DE / SK / RS
     is_lake     BOOLEAN NOT NULL DEFAULT FALSE, -- tó-e (Balaton, Velencei, Fertő)
-    sort_order  INT     NOT NULL DEFAULT 0      -- megjelenítési sorrend (folyásirány szerint)
+    sort_order  INT     NOT NULL DEFAULT 0,     -- megjelenítési sorrend (folyásirány szerint)
+    lat         DOUBLE PRECISION,               -- településközpont (OSM Nominatim)
+    lon         DOUBLE PRECISION
 );
 
 CREATE TABLE IF NOT EXISTS measurements (

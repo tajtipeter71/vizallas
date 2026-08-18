@@ -58,7 +58,7 @@ def rivers() -> list[str]:
 @app.get("/stations", response_model=list[Station])
 def list_stations(river: str | None = Query(None, description="Szűrés folyóra")) -> list[Station]:
     sql = """
-        SELECT s.id, s.code, s.river, s.name, s.country, s.is_lake,
+        SELECT s.id, s.code, s.river, s.name, s.country, s.is_lake, s.lat, s.lon,
                lm.measured_on AS latest_date, lm.water_cm AS latest_cm
         FROM stations s
         LEFT JOIN LATERAL (
@@ -83,14 +83,14 @@ def list_stations(river: str | None = Query(None, description="Szűrés folyóra
 def station_detail(code: str) -> dict:
     row = db.query_one(
         """
-        SELECT s.id, s.code, s.river, s.name, s.country, s.is_lake,
+        SELECT s.id, s.code, s.river, s.name, s.country, s.is_lake, s.lat, s.lon,
                min(m.measured_on) AS first_date,
                max(m.measured_on) AS last_date,
                count(m.*) AS count
         FROM stations s
         LEFT JOIN measurements m ON m.station_id = s.id
         WHERE s.code = %s
-        GROUP BY s.id, s.code, s.river, s.name, s.country, s.is_lake
+        GROUP BY s.id, s.code, s.river, s.name, s.country, s.is_lake, s.lat, s.lon
         """,
         (code,),
     )

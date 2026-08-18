@@ -14,6 +14,8 @@ class Station(BaseModel):
     name: str
     country: str
     is_lake: bool
+    lat: float | None = None
+    lon: float | None = None
     latest_date: datetime.date | None = None
     latest_cm: int | None = None
 
@@ -30,6 +32,8 @@ class StationDetail(BaseModel):
     name: str
     country: str
     is_lake: bool
+    lat: float | None = None
+    lon: float | None = None
     first_date: datetime.date | None = None
     last_date: datetime.date | None = None
     count: int
