@@ -67,8 +67,25 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # --- Későbbi fázisokban aktiváljuk ---
-  # api:      (Fázis 3) FastAPI backend
+  # FastAPI backend
+  api:
+    build: ./api
+    image: vizallas-api
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: vizallas
+      PGPASSWORD: vizallas
+      PGDATABASE: vizallas
+      CORS_ORIGINS: "*"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # --- Későbbi fázisban aktiváljuk ---
   # frontend: (Fázis 4) React + Vite
 
 volumes:
