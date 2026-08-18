@@ -32,7 +32,7 @@ measurements
   UNIQUE (station_id, measured_on)
 ```
 
-Nagyságrend: ~35 állomás × 24 év × 365 nap ≈ 300 ezer mérés → PostgreSQL-nek triviális.
+Nagyságrend: 34 állomás × 24 év × 365 nap ≈ 300 ezer mérés → PostgreSQL-nek triviális.
 
 ## Adatforrás
 
@@ -59,7 +59,7 @@ Minden fázis végén **megállunk és státuszt nézünk**.
 
 ### Fázis 1 – Adatbázis séma + törzsadat
 - `stations` és `measurements` táblák (init SQL)
-- 35 mérőállomás seed-elése (folyó, név, kód, ország, tó-flag)
+- 34 mérőállomás seed-elése (folyó, név, kód, ország, tó-flag)
 - Indexek (station_id + measured_on)
 
 ### Fázis 2 – Adatbetöltő (ingest)
@@ -97,5 +97,6 @@ Minden fázis végén **megállunk és státuszt nézünk**.
 
 ## Nyitott kérdések / későbbi bővítés
 - Állomás-koordináták (térképhez) – a forrás nem adja, külön kell hozzárendelni.
-- Aktuális (nem archív) napi adatok friss forrása.
-- Balaton/Velencei/Fertő tavak: első körön kívül, de a séma kezeli.
+- Balaton/Velencei/Fertő tavak: első körön kívül, de a séma és a betöltés kezeli.
+- **Publikálás (jövő):** a konténer(ek) **Cloudflared**-del kimenő tunnel-en,
+  egyelőre egy **aldomain**-en lesznek elérhetők. Külön fázisban tervezzük.
