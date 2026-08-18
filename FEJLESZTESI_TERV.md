@@ -71,12 +71,16 @@ Minden fázis végén **megállunk és státuszt nézünk**.
 - Idempotens upsert (újrafuttatható), hibatűrés (hiányzó év/cella/állomás)
 - Ellenőrzés: betöltött Min/Max vs. forrás összesítő
 
-### Fázis 2b – Napi cron
-- Dedikált **scheduler konténer** a docker-compose-ban, ami naponta egyszer
-  futtatja: `ingest --mode current`
+### Fázis 2b – Napi ütemező ✅
+- Dedikált **scheduler konténer** (in-process Python ütemező, ugyanaz az image),
+  ami naponta egyszer (`RUN_AT`, alap 05:30) futtatja: `ingest --mode current`
 - Így az aktuális évi napi értékek automatikusan frissülnek (a mai/tegnapi
   frissen publikált napok bekerülnek, a jövőbeli `...` cellák NULL-ban maradnak)
-- Konfigurálható időpont (env), idempotens (biztonságos ismételt futás)
+- **Év-váltás kezelése:** amikor egy év lezárul, a végleges (validált) adat az
+  archívba kerül át. Ezért **januárban** (`ARCHIVE_REFRESH_MONTH`) a napi futás
+  emellett lefuttatja az **előző év** archív újrahúzását (`--mode archive`),
+  amíg az archív publikálásra kerül – év végi korrekciókat is behúzza.
+- `RUN_ON_START`: induláskori catch-up futás (leállás utánra); idempotens
 
 ### Fázis 3 – API
 - FastAPI végpontok:

@@ -47,8 +47,14 @@ docker compose up -d
 # Csak az adatbázis
 docker compose up -d db
 
-# Adatbetöltés futtatása (Fázis 2-től)
-docker compose run --rm ingest
+# Egyszeri adatbetöltés kézzel
+docker compose run --rm ingest --mode current
+docker compose run --rm ingest --mode archive --from 2002 --to 2025
+
+# A napi ütemező (scheduler service) automatikusan indul 'up'-nál:
+#   - naponta RUN_AT-kor: --mode current
+#   - januárban emellett az előző év archív újrahúzása (év-váltás)
+docker compose logs -f scheduler
 
 # DB elérése
 docker compose exec db psql -U vizallas -d vizallas

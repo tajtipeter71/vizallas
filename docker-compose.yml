@@ -46,10 +46,30 @@ services:
     profiles: ["tools"]
     restart: "no"
 
+  # Napi ütemező: current-mód frissítés minden nap, januárban az előző év
+  # archív újrahúzása (év-váltás kezelése). Ugyanaz az image, mint az ingest.
+  scheduler:
+    build: ./ingest
+    image: vizallas-ingest
+    entrypoint: ["python", "-m", "vizallas_ingest.scheduler"]
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: vizallas
+      PGPASSWORD: vizallas
+      PGDATABASE: vizallas
+      TZ: Europe/Budapest
+      RUN_AT: "05:30"          # napi futás időpontja
+      RUN_ON_START: "true"     # induláskor catch-up futás
+      ARCHIVE_REFRESH_MONTH: "1"  # januárban frissítjük az előző évet
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
   # --- Későbbi fázisokban aktiváljuk ---
   # api:      (Fázis 3) FastAPI backend
   # frontend: (Fázis 4) React + Vite
-  # scheduler:(Fázis 2b) napi cron az ingest --mode current-hez
 
 volumes:
   db-data:
