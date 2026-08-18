@@ -28,10 +28,28 @@ services:
       db:
         condition: service_healthy
 
+  # Adatbetöltő – nem indul 'up'-nál (tools profil), külön futtatjuk:
+  #   docker compose run --rm ingest --mode archive --from 2002 --to 2025
+  #   docker compose run --rm ingest --mode current
+  ingest:
+    build: ./ingest
+    image: vizallas-ingest
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: vizallas
+      PGPASSWORD: vizallas
+      PGDATABASE: vizallas
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: ["tools"]
+    restart: "no"
+
   # --- Későbbi fázisokban aktiváljuk ---
-  # ingest:  (Fázis 2) Python adatbetöltő
-  # api:     (Fázis 3) FastAPI backend
-  # frontend:(Fázis 4) React + Vite
+  # api:      (Fázis 3) FastAPI backend
+  # frontend: (Fázis 4) React + Vite
+  # scheduler:(Fázis 2b) napi cron az ingest --mode current-hez
 
 volumes:
   db-data:
