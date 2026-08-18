@@ -23,7 +23,8 @@ services:
     image: adminer:latest
     container_name: vizallas-adminer
     ports:
-      - "8080:8080"
+      # Host 8082, mert a 8080 gyakran foglalt
+      - "8082:8080"
     depends_on:
       db:
         condition: service_healthy
@@ -85,8 +86,15 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # --- Későbbi fázisban aktiváljuk ---
-  # frontend: (Fázis 4) React + Vite
+  # React + Vite frontend, nginx-szel kiszolgálva (az /api-t a backendre proxyzza)
+  frontend:
+    build: ./frontend
+    image: vizallas-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+    restart: unless-stopped
 
 volumes:
   db-data:

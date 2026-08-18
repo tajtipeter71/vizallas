@@ -59,7 +59,9 @@ docker compose logs -f scheduler
 # DB elérése
 docker compose exec db psql -U vizallas -d vizallas
 
-# Adminer (DB webes UI): http://localhost:8080
+# Frontend:  http://localhost:3000
+# API/dokumentáció (OpenAPI): http://localhost:8000/docs
+# Adminer (DB webes UI): http://localhost:8082
 ```
 
 ## Konvenciók
