@@ -53,16 +53,16 @@ A parsernek kezelnie kell:
 
 Minden fázis végén **megállunk és státuszt nézünk**.
 
-### Fázis 0 – Alapok ✅ (jelen lépés)
+### Fázis 0 – Alapok ✅
 - Fejlesztési terv, `CLAUDE.md`, repo-struktúra
 - `docker-compose.yml` (Postgres + Adminer), `.gitignore`
 
-### Fázis 1 – Adatbázis séma + törzsadat
+### Fázis 1 – Adatbázis séma + törzsadat ✅
 - `stations` és `measurements` táblák (init SQL)
 - 34 mérőállomás seed-elése (folyó, név, kód, ország, tó-flag)
 - Indexek (station_id + measured_on)
 
-### Fázis 2 – Adatbetöltő (ingest)
+### Fázis 2 – Adatbetöltő (ingest) ✅
 - Python letöltő + HTML parser (két üzemmód, közös parser)
   - `--mode archive --from 2002 --to 2025` – archív évek visszatöltése (egyszeri backfill)
   - `--mode current` – aktuális évi oldal (`AktualisEvesTb`) az összes állomásra
@@ -82,7 +82,7 @@ Minden fázis végén **megállunk és státuszt nézünk**.
   amíg az archív publikálásra kerül – év végi korrekciókat is behúzza.
 - `RUN_ON_START`: induláskori catch-up futás (leállás utánra); idempotens
 
-### Fázis 3 – API
+### Fázis 3 – API ✅
 - FastAPI végpontok:
   - `GET /stations` – állomások listája (szűrhető folyóra)
   - `GET /stations/{code}/measurements?from=&to=` – idősor
@@ -90,12 +90,12 @@ Minden fázis végén **megállunk és státuszt nézünk**.
   - `GET /health`
 - CORS a frontendhez, OpenAPI dokumentáció `/docs`-on
 
-### Fázis 4 – Frontend
+### Fázis 4 – Frontend ✅
 - Állomáslista/kereső (folyó szerint csoportosítva)
 - Kiválasztott állomás idősor-grafikonja (év/időszak választóval)
 - Térkép az állomásokkal (opcionális, ha van koordináta)
 
-### Fázis 5 – Integráció + finomítás
+### Fázis 5 – Integráció + finomítás ✅
 - Teljes docker-compose (db + api + frontend + scheduler) egy paranccsal
 - README, üzemeltetési leírás
 
