@@ -3,9 +3,9 @@ services:
     image: postgres:16-alpine
     container_name: vizallas-db
     environment:
-      POSTGRES_USER: vizallas
-      POSTGRES_PASSWORD: vizallas
-      POSTGRES_DB: vizallas
+      POSTGRES_USER: ${POSTGRES_USER:-vizallas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vizallas}
+      POSTGRES_DB: ${POSTGRES_DB:-vizallas}
     ports:
       # Host oldali 5433, mert a 5432 gyakran foglalt lokális Postgres miatt
       - "5433:5432"
@@ -14,7 +14,7 @@ services:
       # Fázis 1: az init SQL ide kerül, első indításkor lefut
       - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U vizallas -d vizallas"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-vizallas} -d $${POSTGRES_DB:-vizallas}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -38,9 +38,9 @@ services:
     environment:
       PGHOST: db
       PGPORT: "5432"
-      PGUSER: vizallas
-      PGPASSWORD: vizallas
-      PGDATABASE: vizallas
+      PGUSER: ${POSTGRES_USER:-vizallas}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-vizallas}
+      PGDATABASE: ${POSTGRES_DB:-vizallas}
     depends_on:
       db:
         condition: service_healthy
@@ -56,13 +56,13 @@ services:
     environment:
       PGHOST: db
       PGPORT: "5432"
-      PGUSER: vizallas
-      PGPASSWORD: vizallas
-      PGDATABASE: vizallas
+      PGUSER: ${POSTGRES_USER:-vizallas}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-vizallas}
+      PGDATABASE: ${POSTGRES_DB:-vizallas}
       TZ: Europe/Budapest
-      RUN_AT: "05:30"          # napi futás időpontja
-      RUN_ON_START: "true"     # induláskor catch-up futás
-      ARCHIVE_REFRESH_MONTH: "1"  # januárban frissítjük az előző évet
+      RUN_AT: "${RUN_AT:-05:30}"       # napi futás időpontja
+      RUN_ON_START: "true"             # induláskor catch-up futás
+      ARCHIVE_REFRESH_MONTH: "1"       # januárban frissítjük az előző évet
     depends_on:
       db:
         condition: service_healthy
@@ -75,10 +75,10 @@ services:
     environment:
       PGHOST: db
       PGPORT: "5432"
-      PGUSER: vizallas
-      PGPASSWORD: vizallas
-      PGDATABASE: vizallas
-      CORS_ORIGINS: "*"
+      PGUSER: ${POSTGRES_USER:-vizallas}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-vizallas}
+      PGDATABASE: ${POSTGRES_DB:-vizallas}
+      CORS_ORIGINS: "${CORS_ORIGINS:-*}"
     ports:
       - "8000:8000"
     depends_on:
@@ -94,6 +94,23 @@ services:
       - "3000:80"
     depends_on:
       - api
+    restart: unless-stopped
+
+  # Cloudflare Tunnel – publikálás aldomainre.
+  # Csak a 'publish' profillal indul:  docker compose --profile publish up -d
+  # A nyilvános hostname -> szolgáltatás leképezést a Cloudflare Zero Trust
+  # dashboardon állítsd be:  Public hostname service = http://frontend:80
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: vizallas-cloudflared
+    command: tunnel --no-autoupdate run
+    environment:
+      # Üres marad, ha nincs beállítva – a tunnel csak a 'publish' profillal indul,
+      # és ott a cloudflared naplózza, ha hiányzik/érvénytelen a token.
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - frontend
+    profiles: ["publish"]
     restart: unless-stopped
 
 volumes:

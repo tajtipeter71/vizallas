@@ -104,5 +104,9 @@ Minden fázis végén **megállunk és státuszt nézünk**.
   `db/init/03_coordinates_seed.sql`, generátor: `ingest/tools/geocode_stations.py`.
   Az API visszaadja a `lat`/`lon`-t → Fázis 4 térkép megvalósítható.
 - Balaton/Velencei/Fertő tavak: első körön kívül, de a séma és a betöltés kezeli.
-- **Publikálás (jövő):** a konténer(ek) **Cloudflared**-del kimenő tunnel-en,
-  egyelőre egy **aldomain**-en lesznek elérhetők. Külön fázisban tervezzük.
+- **Publikálás:** ✅ előkészítve – `cloudflared` service a compose-ban (`publish`
+  profil), token a `.env`-ben (`TUNNEL_TOKEN`). Public hostname service:
+  `http://frontend:80`. Lásd README „Publikálás Cloudflare Tunnel-lel".
+  Hátralévő: éles token + hostname beállítása a dashboardon.
+- **Robusztusság (nyitott):** DB-újraindulás után az API pool halott kapcsolatokat
+  tarthat → érdemes stale-kapcsolat újraépítést hozzáadni a `api/app/db.py`-ba.

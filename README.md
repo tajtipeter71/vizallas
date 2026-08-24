@@ -114,10 +114,33 @@ Az állomás-koordináták OSM Nominatim geokódolással készültek (`ingest/to
 A fejlesztés fázisokra bontott – lásd [FEJLESZTESI_TERV.md](FEJLESZTESI_TERV.md).
 Repó-útmutató Claude Code / fejlesztők számára: [CLAUDE.md](CLAUDE.md).
 
-## Publikálás (tervezett)
+## Publikálás Cloudflare Tunnel-lel
 
-A stack Cloudflare Tunnel (**cloudflared**) mögött, egy aldomain-en lesz elérhető.
+A stack Cloudflare Tunnel (**cloudflared**) mögött, egy aldomain-en tehető közzé.
 Az egy-origin felállás (nginx a `/api`-t proxyzza) miatt CORS nélkül, tisztán működik.
+
+1. **Env előkészítése:**
+   ```bash
+   cp .env.example .env
+   ```
+2. **Tunnel létrehozása** a Cloudflare Zero Trust dashboardon:
+   `Networks → Tunnels → Create a tunnel → Cloudflared`.
+   Másold ki a **tokent** (a `docker run ... --token <TOKEN>` parancsból), és tedd a
+   `.env`-be: `TUNNEL_TOKEN=<TOKEN>`.
+3. **Public hostname** hozzáadása a tunnelhez:
+   - Subdomain/domain: pl. `vizallas.pelda.hu`
+   - **Service:** `http://frontend:80`  ← a compose belső hálózatán ez a frontend
+4. **Indítás a tunnellel:**
+   ```bash
+   docker compose --profile publish up -d
+   ```
+   A `cloudflared` konténer csak a `publish` profillal indul, a normál `up` nem érinti.
+
+Napló: `docker compose logs -f cloudflared`.
+
+> Élesítés előtt érdemes a `.env`-ben erős `POSTGRES_PASSWORD`-öt beállítani
+> (**az első DB-init előtt**, lásd a `.env.example` figyelmeztetését), és a
+> `CORS_ORIGINS`-t a nyilvános domainre szűkíteni.
 
 ## Licenc / adatok
 
