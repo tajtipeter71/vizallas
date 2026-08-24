@@ -142,6 +142,19 @@ Napló: `docker compose logs -f cloudflared`.
 > (**az első DB-init előtt**, lásd a `.env.example` figyelmeztetését), és a
 > `CORS_ORIGINS`-t a nyilvános domainre szűkíteni.
 
+### Port-kihelyezés (keményítés)
+
+A Cloudflared a **belső Docker-hálózaton** éri el a `frontend`-et, ezért publikus
+bejövő portra nincs szükség. A veszélyes szolgáltatások host-portja ezért csak a
+szerver gépéről elérhető (`127.0.0.1`), kívülről nem:
+
+- **Postgres** – `127.0.0.1:5433`
+- **Adminer** – `127.0.0.1:8082`
+
+A `frontend` (`3000`) és az `api` (`8000`) portja fejlesztéshez marad nyitva; ha a
+szervernek publikus IP-je van, ezeket is érdemes `127.0.0.1`-re kötni (vagy tűzfallal
+zárni), mert a nyilvános elérést a tunnel biztosítja.
+
 ## Licenc / adatok
 
 Az adatok forrása a hydroinfo.hu. A projekt hobbi/oktatási célú.

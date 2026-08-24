@@ -7,8 +7,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vizallas}
       POSTGRES_DB: ${POSTGRES_DB:-vizallas}
     ports:
-      # Host oldali 5433, mert a 5432 gyakran foglalt lokális Postgres miatt
-      - "5433:5432"
+      # Csak a host gépről elérhető (127.0.0.1), kívülről NEM. Host 5433,
+      # mert az 5432 gyakran foglalt lokális Postgres miatt.
+      - "127.0.0.1:5433:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       # Fázis 1: az init SQL ide kerül, első indításkor lefut
@@ -23,8 +24,9 @@ services:
     image: adminer:latest
     container_name: vizallas-adminer
     ports:
-      # Host 8082, mert a 8080 gyakran foglalt
-      - "8082:8080"
+      # Csak a host gépről elérhető (127.0.0.1), kívülről NEM. Host 8082,
+      # mert a 8080 gyakran foglalt.
+      - "127.0.0.1:8082:8080"
     depends_on:
       db:
         condition: service_healthy
