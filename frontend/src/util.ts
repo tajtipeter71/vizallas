@@ -1,3 +1,5 @@
+import type { MeasurementSeries } from "./types";
+
 export const FIRST_DATA_DATE = "2002-01-01";
 
 export interface Period {
@@ -32,4 +34,30 @@ export function levelColor(cm: number | null): string {
 
 export function formatDateHu(iso: string): string {
   return iso.replaceAll("-", ". ") + ".";
+}
+
+/** A megjelenített idősort CSV szöveggé alakítja (Excel-barát: BOM + ; elválasztó). */
+export function seriesToCsv(series: MeasurementSeries): string {
+  const sep = ";";
+  const header = ["Datum", "Vizallas_cm"].join(sep);
+  const lines = series.measurements.map((m) =>
+    [m.date, m.water_cm ?? ""].join(sep),
+  );
+  const BOM = "﻿";
+  return BOM + [header, ...lines].join("\r\n") + "\r\n";
+}
+
+/** Letölti a kiválasztott állomás + időszak idősorát CSV-ként. */
+export function downloadCsv(series: MeasurementSeries): void {
+  const csv = seriesToCsv(series);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const safeName = series.name.replace(/\s+/g, "_");
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `vizallas_${series.station}_${safeName}_${series.date_from}_${series.date_to}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }

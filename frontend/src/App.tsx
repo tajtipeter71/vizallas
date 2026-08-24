@@ -4,7 +4,7 @@ import StationList from "./components/StationList";
 import StationMap from "./components/StationMap";
 import WaterChart from "./components/WaterChart";
 import type { MeasurementSeries, Station } from "./types";
-import { PERIODS, fromDate, levelColor } from "./util";
+import { PERIODS, downloadCsv, fromDate, levelColor } from "./util";
 
 const DEFAULT_CODE = "442027"; // Budapest
 
@@ -91,6 +91,14 @@ export default function App() {
                     {p.label}
                   </button>
                 ))}
+                <button
+                  className="export-btn"
+                  onClick={() => series && downloadCsv(series)}
+                  disabled={!series || loading}
+                  title="A megjelenített időszak letöltése CSV-ként"
+                >
+                  ⬇ Export
+                </button>
               </div>
             </div>
           )}
