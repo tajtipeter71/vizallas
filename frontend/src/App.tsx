@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchSeries, fetchStations } from "./api";
+import ErrorBoundary from "./components/ErrorBoundary";
 import StationList from "./components/StationList";
 import StationMap from "./components/StationMap";
 import WaterChart from "./components/WaterChart";
@@ -103,17 +104,28 @@ export default function App() {
             </div>
           )}
 
-          {loading && <div className="loading">Betöltés…</div>}
-          {series && !loading && (
+          {/* A grafikon doboza mindig kirajzolva marad (a korábbi adattal),
+              betöltés közben is – így a hely nem omlik össze, a térkép nem ugrál. */}
+          {series ? (
             <>
               <WaterChart series={series} />
               <div className="chart-meta">
-                {series.count} nap · {series.date_from} → {series.date_to}
+                {loading
+                  ? "Frissítés…"
+                  : `${series.count} nap · ${series.date_from} → ${series.date_to}`}
               </div>
             </>
+          ) : (
+            <div className="chart-wrap chart-placeholder">
+              {loading ? "Betöltés…" : ""}
+            </div>
           )}
 
-          <StationMap stations={stations} selected={selected} onSelect={setSelected} />
+          <ErrorBoundary
+            fallback={<div className="map map-fallback">A térkép most nem tölthető be.</div>}
+          >
+            <StationMap stations={stations} selected={selected} onSelect={setSelected} />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

@@ -227,6 +227,15 @@ body {
   padding: 8px 8px 0;
 }
 
+.chart-placeholder {
+  height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .chart-meta,
 .loading {
   color: var(--muted);
@@ -237,6 +246,15 @@ body {
   height: 380px;
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+
+.map-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 14px;
+  background: var(--panel);
 }
 
 @media (max-width: 720px) {

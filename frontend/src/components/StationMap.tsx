@@ -21,24 +21,37 @@ function MapController({ station }: { station: Station | null }) {
   const map = useMap();
   const first = useRef(true);
   useEffect(() => {
-    if (!station || station.lat === null || station.lon === null) return;
-    const { lat, lon } = station;
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-    const current = map.getZoom();
-    const zoom = Math.max(Number.isFinite(current) ? current : 6, 9);
-    if (first.current) {
-      // Első pozicionálás: azonnali setView – a mount-idői flyTo NaN-t okozhat.
-      first.current = false;
-      map.setView([lat, lon], zoom);
-    } else {
-      map.flyTo([lat, lon], zoom, { duration: 0.6 });
+    if (!station || !Number.isFinite(station.lat as number) || !Number.isFinite(station.lon as number)) {
+      return;
     }
+    const lat = station.lat as number;
+    const lon = station.lon as number;
+    // Következő frame-ben, hogy a térkép biztosan ki legyen mérve (0 méret NaN-t okoz).
+    const id = requestAnimationFrame(() => {
+      try {
+        const size = map.getSize();
+        const current = map.getZoom();
+        const zoom = Math.max(Number.isFinite(current) ? current : 6, 9);
+        if (first.current || !size || size.x === 0 || size.y === 0) {
+          // Első pozicionálás vagy még nincs méret -> azonnali, animáció nélkül.
+          first.current = false;
+          map.setView([lat, lon], zoom, { animate: false });
+        } else {
+          map.flyTo([lat, lon], zoom, { duration: 0.6 });
+        }
+      } catch {
+        /* pozicionálási hiba – nem kritikus, a térkép ettől még használható */
+      }
+    });
+    return () => cancelAnimationFrame(id);
   }, [station, map]);
   return null;
 }
 
 export default function StationMap({ stations, selected, onSelect }: Props) {
-  const withCoords = stations.filter((s) => s.lat !== null && s.lon !== null);
+  const withCoords = stations.filter(
+    (s) => Number.isFinite(s.lat as number) && Number.isFinite(s.lon as number),
+  );
   const selectedStation = stations.find((s) => s.code === selected) ?? null;
 
   return (
