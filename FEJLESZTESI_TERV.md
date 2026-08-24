@@ -108,5 +108,6 @@ Minden fázis végén **megállunk és státuszt nézünk**.
   profil), token a `.env`-ben (`TUNNEL_TOKEN`). Public hostname service:
   `http://frontend:80`. Lásd README „Publikálás Cloudflare Tunnel-lel".
   Hátralévő: éles token + hostname beállítása a dashboardon.
-- **Robusztusság (nyitott):** DB-újraindulás után az API pool halott kapcsolatokat
-  tarthat → érdemes stale-kapcsolat újraépítést hozzáadni a `api/app/db.py`-ba.
+- **Robusztusság:** ✅ DB-újraindulás kezelve – az API a megszakadt pool-kapcsolatot
+  eldobja és friss kapcsolattal újrapróbál (`api/app/db.py`). Tesztelve:
+  `docker compose restart db` után a `/health` magától helyreáll.
