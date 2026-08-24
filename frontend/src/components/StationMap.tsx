@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   CircleMarker,
   MapContainer,
@@ -19,10 +19,19 @@ interface Props {
 /** A térképet a kiválasztott állomásra mozgatja (középre állít). */
 function MapController({ station }: { station: Station | null }) {
   const map = useMap();
+  const first = useRef(true);
   useEffect(() => {
-    if (station && station.lat !== null && station.lon !== null) {
-      const zoom = Math.max(map.getZoom(), 9);
-      map.flyTo([station.lat, station.lon], zoom, { duration: 0.6 });
+    if (!station || station.lat === null || station.lon === null) return;
+    const { lat, lon } = station;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    const current = map.getZoom();
+    const zoom = Math.max(Number.isFinite(current) ? current : 6, 9);
+    if (first.current) {
+      // Első pozicionálás: azonnali setView – a mount-idői flyTo NaN-t okozhat.
+      first.current = false;
+      map.setView([lat, lon], zoom);
+    } else {
+      map.flyTo([lat, lon], zoom, { duration: 0.6 });
     }
   }, [station, map]);
   return null;
