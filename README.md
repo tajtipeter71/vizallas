@@ -12,6 +12,7 @@ Adatforrás: [hydroinfo.hu](https://www.hydroinfo.hu) archív és aktuális évi
 
 - **34 mérőállomás** folyó szerint csoportosítva, legfrissebb értékkel
 - **Idősor-grafikon** időszakválasztóval (1 hónap / 1 év / 5 év / teljes)
+- **CSV-export** a kiválasztott állomás megjelenített időszakához
 - **Interaktív térkép** (Leaflet + OSM): kiválasztásra középre áll, címkével
 - Napi **automatikus frissítés** (ütemező), év-váltás kezelésével
 - Negatív vízállások és hiányzó mérések helyes kezelése
@@ -50,8 +51,10 @@ docker compose up -d
 docker compose run --rm ingest --mode archive --from 2002 --to 2025
 ```
 
-Az **aktuális év** adatait a scheduler induláskor és naponta automatikusan behúzza,
-így a 2) lépés után minden adat elérhető.
+Az **aktuális év** adatait a scheduler induláskor és naponta automatikusan betölti.
+A mérések számát a [`/health`](http://localhost:8000/health) végpont `measurements`
+mezőjében ellenőrizheted. Ha ez nulla, nézd meg a futás kimenetét és az ütemező
+naplóját (`docker compose logs scheduler`).
 
 ### Elérhetőségek
 
@@ -65,6 +68,8 @@ Az **aktuális év** adatait a scheduler induláskor és naponta automatikusan b
 ## Adatbetöltés (ingest)
 
 Idempotens (újrafuttatható, upsert-tel dolgozik).
+A CLI `1`-et ad vissza, ha egyetlen mérést sem sikerült betölteni, és `3`-at,
+ha mérések bekerültek, de egyes oldalak letöltése vagy feldolgozása hibát jelzett.
 
 ```bash
 # Aktuális év frissítése (minden állomás)
@@ -151,10 +156,12 @@ szerver gépéről elérhető (`127.0.0.1`), kívülről nem:
 - **Postgres** – `127.0.0.1:5433`
 - **Adminer** – `127.0.0.1:8082`
 
-A `frontend` (`3000`) és az `api` (`8000`) portja fejlesztéshez marad nyitva; ha a
-szervernek publikus IP-je van, ezeket is érdemes `127.0.0.1`-re kötni (vagy tűzfallal
-zárni), mert a nyilvános elérést a tunnel biztosítja.
+Az API portja (`8000`) szintén a `127.0.0.1` címen érhető el. A frontend
+(`3000`) alapból minden interfészen figyel. Tunnel mögötti telepítésnél a
+frontend host-portját is helyi címre kötheted.
 
 ## Licenc / adatok
 
-Az adatok forrása a hydroinfo.hu. A projekt hobbi/oktatási célú.
+A projekt kódja [MIT-licenc](LICENSE) alatt érhető el. A mérések forrása a
+[Hydroinfo](https://www.hydroinfo.hu), az alapértelmezett térképé az OpenStreetMap.
+A kód licence a külső adatforrásokra nem terjed ki.

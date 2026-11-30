@@ -34,14 +34,25 @@ def _ingest_page(conn, client, station, url, fallback_year) -> tuple[int, str]:
         return 0, "nincs oldal (404)"
     page = parser.parse(raw, fallback_year=fallback_year)
     if page.year is None or not page.rows:
-        return 0, "üres/értelmezhetetlen tábla"
+        raise ValueError(f"Értelmezhetetlen mérési tábla: {url}")
     triples = page.measurements()
     n = db.upsert_measurements(conn, station["id"], page.year, triples)
     return n, f"{page.year}: {n} nap"
 
 
-def run_current(conn, client, stations, delay: float) -> None:
+def _run_status(total: int, failures: int) -> int:
+    if total == 0:
+        log.error("A futás nem töltött be mérést (hibás oldalak: %d).", failures)
+        return 1
+    if failures:
+        log.warning("Részleges adatbetöltés: %d oldal feldolgozása sikertelen.", failures)
+        return 3
+    return 0
+
+
+def run_current(conn, client, stations, delay: float) -> int:
     total = 0
+    failures = 0
     for st in stations:
         url = fetch.current_url(st["file_name"])
         try:
@@ -51,13 +62,16 @@ def run_current(conn, client, stations, delay: float) -> None:
             log.info("[current] %-9s %-14s %s", st["river"], st["name"], status)
         except Exception as exc:  # noqa: BLE001 – egy állomás hibája ne állítson le mindent
             conn.rollback()
+            failures += 1
             log.warning("[current] %-9s %-14s HIBA: %s", st["river"], st["name"], exc)
         time.sleep(delay)
     log.info("Kész (current). Összesen beírt/frissített napok: %d", total)
+    return _run_status(total, failures)
 
 
-def run_archive(conn, client, stations, year_from, year_to, delay: float) -> None:
+def run_archive(conn, client, stations, year_from, year_to, delay: float) -> int:
     total = 0
+    failures = 0
     for year in range(year_from, year_to + 1):
         year_total = 0
         for st in stations:
@@ -70,12 +84,14 @@ def run_archive(conn, client, stations, year_from, year_to, delay: float) -> Non
                     log.info("[%d] %-9s %-14s %s", year, st["river"], st["name"], status)
             except Exception as exc:  # noqa: BLE001
                 conn.rollback()
+                failures += 1
                 log.warning("[%d] %-9s %-14s HIBA: %s", year, st["river"], st["name"], exc)
             time.sleep(delay)
         log.info("--- %d év kész: %d nap ---", year, year_total)
         total += year_total
     log.info("Kész (archive %d-%d). Összesen beírt/frissített napok: %d",
              year_from, year_to, total)
+    return _run_status(total, failures)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -102,14 +118,12 @@ def main(argv: list[str] | None = None) -> int:
         client = fetch.make_client()
         try:
             if args.mode == "current":
-                run_current(conn, client, stations, args.delay)
-            else:
-                run_archive(conn, client, stations, args.year_from, args.year_to, args.delay)
+                return run_current(conn, client, stations, args.delay)
+            return run_archive(conn, client, stations, args.year_from, args.year_to, args.delay)
         finally:
             client.close()
     finally:
         conn.close()
-    return 0
 
 
 if __name__ == "__main__":

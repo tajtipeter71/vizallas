@@ -13,15 +13,23 @@ export default function App() {
   const [stations, setStations] = useState<Station[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [periodKey, setPeriodKey] = useState<string>("1y");
-  const [series, setSeries] = useState<MeasurementSeries | null>(null);
+  const [result, setResult] = useState<{
+    code: string;
+    periodKey: string;
+    series?: MeasurementSeries;
+    error?: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
 
   const period = PERIODS.find((p) => p.key === periodKey) ?? PERIODS[1];
   const station = useMemo(
     () => stations.find((s) => s.code === selected) ?? null,
     [stations, selected],
   );
+  const currentResult = result?.code === selected && result.periodKey === periodKey ? result : null;
+  const series = currentResult?.series;
+  const loading = station !== null && currentResult === null;
+  const visibleError = error ?? currentResult?.error;
 
   // Állomások betöltése induláskor
   useEffect(() => {
@@ -40,13 +48,17 @@ export default function App() {
     if (!selected || !station) return;
     const to = station.latest_date ?? new Date().toISOString().slice(0, 10);
     const from = fromDate(to, period);
-    setLoading(true);
-    setError(null);
-    fetchSeries(selected, from, to)
-      .then(setSeries)
-      .catch((e) => setError(String(e)))
-      .finally(() => setLoading(false));
-  }, [selected, periodKey, station]);
+    const controller = new AbortController();
+    setResult(null);
+    fetchSeries(selected, from, to, controller.signal)
+      .then((series) => {
+        if (!controller.signal.aborted) setResult({ code: selected, periodKey, series });
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setResult({ code: selected, periodKey, error: String(e) });
+      });
+    return () => controller.abort();
+  }, [selected, periodKey, period, station]);
 
   return (
     <div className="app">
@@ -57,7 +69,7 @@ export default function App() {
         </span>
       </header>
 
-      {error && <div className="error">{error}</div>}
+      {visibleError && <div className="error">{visibleError}</div>}
 
       <div className="layout">
         <aside className="sidebar">
@@ -95,7 +107,7 @@ export default function App() {
                 <button
                   className="export-btn"
                   onClick={() => series && downloadCsv(series)}
-                  disabled={!series || loading}
+                  disabled={!series}
                   title="A megjelenített időszak letöltése CSV-ként"
                 >
                   ⬇ Export
@@ -104,22 +116,14 @@ export default function App() {
             </div>
           )}
 
-          {/* A grafikon doboza mindig kirajzolva marad (a korábbi adattal),
-              betöltés közben is – így a hely nem omlik össze, a térkép nem ugrál. */}
-          {series ? (
-            <>
-              <WaterChart series={series} />
-              <div className="chart-meta">
-                {loading
-                  ? "Frissítés…"
-                  : `${series.count} nap · ${series.date_from} → ${series.date_to}`}
-              </div>
-            </>
-          ) : (
+          {series ? <WaterChart series={series} /> : (
             <div className="chart-wrap chart-placeholder">
               {loading ? "Betöltés…" : ""}
             </div>
           )}
+          <div className="chart-meta">
+            {series ? `${series.count} nap · ${series.date_from} → ${series.date_to}` : "\u00a0"}
+          </div>
 
           <ErrorBoundary
             fallback={<div className="map map-fallback">A térkép most nem tölthető be.</div>}
