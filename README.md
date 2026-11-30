@@ -8,6 +8,8 @@ Adatforrás: [hydroinfo.hu](https://www.hydroinfo.hu) archív és aktuális évi
 
 ![stack](https://img.shields.io/badge/PostgreSQL-16-blue) ![stack](https://img.shields.io/badge/FastAPI-Python_3.12-green) ![stack](https://img.shields.io/badge/React-Vite_TS-61dafb)
 
+![A Vízállás alkalmazás állomáslistája, Budapest egyéves vízállásgrafikonja és az interaktív térkép](docs/vizallas-budapest.png)
+
 ## Mit tud
 
 - **34 mérőállomás** folyó szerint csoportosítva, legfrissebb értékkel
